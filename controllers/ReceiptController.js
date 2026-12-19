@@ -22,6 +22,14 @@ let cachedAssets = null;
 let cachedAssetsTime = null;
 const CACHE_DURATION = 60 * 60 * 1000;
 
+const PAID_PAYMENT_FILTER = {
+  isReversed: { $ne: true },
+  paymentStatus: { $nin: ["PENDING", "FAILED", "CANCELLED"] },
+};
+
+const getPaymentAmount = (payment) =>
+  payment.amount ?? (payment.payload?.amount ? payment.payload.amount / 100 : 0);
+
 let browserInstance = null;
 
 // Helper function to resolve unknown student details from payment/user data
@@ -228,7 +236,7 @@ export const createUnifiedReceipt = async (
         installmentNumber: payment.installmentNumber,
       },
       institutionDetails: {
-        name: "AGNEL SCHOOL OF LAW",
+        name: "Bhagubai Changu Thakur College of Law",
         address: "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703",
         phone: "02227771000",
         email: "asl@agnelschooloflaw.com",
@@ -269,6 +277,7 @@ export const createUnifiedReceipt = async (
           feeStructureId: feeStructure._id,
           academicYear: payment.academicYear,
           paymentType: "student_fee",
+          ...PAID_PAYMENT_FILTER,
         });
         const totalPaid = allPayments.reduce(
           (sum, p) => sum + (p.amount || 0),
@@ -1050,6 +1059,7 @@ export const createFeeReceipt = async (paymentId, studentFeeId) => {
       feeStructureId: payment.feeStructureId,
       academicYear: payment.academicYear,
       paymentType: "student_fee",
+      ...PAID_PAYMENT_FILTER,
     });
 
     const totalPaid = allPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
@@ -1108,7 +1118,7 @@ export const createFeeReceipt = async (paymentId, studentFeeId) => {
       feeBreakdown,
       paymentSummary,
       institutionDetails: {
-        name: "AGNEL SCHOOL OF LAW",
+        name: "Bhagubai Changu Thakur College of Law",
         address: "Sector 9A,Vashi ,Navi Mumbai Maharashtra 400703",
         phone: "02227771000",
         email: "asl@agnelschooloflaw.com",
@@ -1637,7 +1647,7 @@ export const getPendingPayments = async (req, res) => {
       studentId: { $in: studentIds },
       feeStructureId: { $in: feeStructureIds },
       paymentType: "student_fee",
-      isReversed: { $ne: true },
+      ...PAID_PAYMENT_FILTER,
     }).lean();
 
     // Group payments by student
@@ -1657,12 +1667,12 @@ export const getPendingPayments = async (req, res) => {
     const directAppPayments = await paymentModel.find({
       applicationId: { $in: studentIds },
       paymentType: "application",
-      isReversed: { $ne: true },
+      ...PAID_PAYMENT_FILTER,
     }).lean();
 
     directAppPayments.forEach((p) => {
       const sid = p.applicationId.toString();
-      const pAmount = p.payload?.amount ? p.payload.amount / 100 : 0;
+      const pAmount = getPaymentAmount(p);
       const pDate = p.createdAt;
       const existing = applicationPaymentsMap.get(sid);
       if (existing) {
@@ -1698,13 +1708,13 @@ export const getPendingPayments = async (req, res) => {
         const appPayments = await paymentModel.find({
           applicationId: { $in: applicationIds },
           paymentType: "application",
-          isReversed: { $ne: true },
+          ...PAID_PAYMENT_FILTER,
         }).lean();
 
         appPayments.forEach((p) => {
           const sid = appToStudentMap.get(p.applicationId.toString());
           if (sid) {
-            const pAmount = p.payload?.amount ? p.payload.amount / 100 : 0;
+            const pAmount = getPaymentAmount(p);
             const pDate = p.createdAt;
             const existing = applicationPaymentsMap.get(sid);
             if (existing) {
@@ -1737,7 +1747,7 @@ export const getPendingPayments = async (req, res) => {
       }
 
       const studentFeePaid = studentFeePayments.reduce((sum, payment) => {
-        return sum + (payment.payload?.amount ? payment.payload.amount / 100 : 0);
+        return sum + getPaymentAmount(payment);
       }, 0);
       
       const totalPaid = studentFeePaid + applicationFeeAmount;
@@ -1884,12 +1894,12 @@ export const downloadPendingPaymentsExcel = async (req, res) => {
 
         if (!feeStructure) return null;
 
-        // Get student_fee payments (exclude reversed payments)
+        // Get student_fee payments (exclude reversed/unpaid payments)
         const studentFeePayments = await paymentModel.find({
           studentId: student._id,
           feeStructureId: feeStructure._id,
           paymentType: "student_fee",
-          isReversed: { $ne: true },
+          ...PAID_PAYMENT_FILTER,
         });
 
         // Get application fee payments (for FY students)
@@ -1898,7 +1908,7 @@ export const downloadPendingPaymentsExcel = async (req, res) => {
         let applicationPayments = await paymentModel.find({
           applicationId: student._id,
           paymentType: "application",
-          isReversed: { $ne: true },
+          ...PAID_PAYMENT_FILTER,
         });
         // Fallback: loginStudentId -> Application -> Payment
         if (applicationPayments.length === 0 && student.loginStudentId && mongoose.Types.ObjectId.isValid(student.loginStudentId)) {
@@ -1909,21 +1919,17 @@ export const downloadPendingPaymentsExcel = async (req, res) => {
             applicationPayments = await paymentModel.find({
               applicationId: application._id,
               paymentType: "application",
-              isReversed: { $ne: true },
+              ...PAID_PAYMENT_FILTER,
             });
           }
         }
         applicationPayments.forEach((ap) => {
-          if (ap.payload?.amount) {
-            applicationFeeAmount += ap.payload.amount / 100;
-          }
+          applicationFeeAmount += getPaymentAmount(ap);
         });
 
         // Calculate total paid
         const studentFeePaid = studentFeePayments.reduce((sum, payment) => {
-          return (
-            sum + (payment.payload?.amount ? payment.payload.amount / 100 : 0)
-          );
+          return sum + getPaymentAmount(payment);
         }, 0);
         
         const totalPaid = studentFeePaid + applicationFeeAmount;
@@ -2278,7 +2284,7 @@ export const getStudentFeeDetails = async (req, res) => {
     let applicationPayments = await paymentModel.find({
       applicationId: student._id,
       paymentType: "application",
-      isReversed: { $ne: true },
+      ...PAID_PAYMENT_FILTER,
     });
     // Fallback: loginStudentId -> Application -> Payment
     if (applicationPayments.length === 0 && student.loginStudentId && mongoose.Types.ObjectId.isValid(student.loginStudentId)) {
@@ -2289,14 +2295,12 @@ export const getStudentFeeDetails = async (req, res) => {
         applicationPayments = await paymentModel.find({
           applicationId: application._id,
           paymentType: "application",
-          isReversed: { $ne: true },
+          ...PAID_PAYMENT_FILTER,
         });
       }
     }
     applicationPayments.forEach((ap) => {
-      if (ap.payload?.amount) {
-        applicationFeeAmount += ap.payload.amount / 100;
-      }
+      applicationFeeAmount += getPaymentAmount(ap);
       if (!applicationFeeDate || new Date(ap.createdAt) > new Date(applicationFeeDate)) {
         applicationFeeDate = ap.createdAt;
       }
@@ -2309,7 +2313,7 @@ export const getStudentFeeDetails = async (req, res) => {
           studentId: student._id,
           feeStructureId: fs._id,
           paymentType: "student_fee",
-          isReversed: { $ne: true },
+          ...PAID_PAYMENT_FILTER,
         });
 
         // Also check for payments without feeStructureId (older payments)
@@ -2317,7 +2321,7 @@ export const getStudentFeeDetails = async (req, res) => {
           studentId: student._id,
           feeStructureId: { $exists: false },
           paymentType: "student_fee",
-          isReversed: { $ne: true },
+          ...PAID_PAYMENT_FILTER,
         });
 
         // Also check payments by academicYear if feeStructureId doesn't match
@@ -2325,7 +2329,7 @@ export const getStudentFeeDetails = async (req, res) => {
           studentId: student._id,
           academicYear: fs.academicYear,
           paymentType: "student_fee",
-          isReversed: { $ne: true },
+          ...PAID_PAYMENT_FILTER,
         });
 
         // Combine all unique payments
@@ -2340,8 +2344,7 @@ export const getStudentFeeDetails = async (req, res) => {
         });
 
         const studentFeePaid = allPayments.reduce((sum, p) => {
-          const amount = p.payload?.amount ? p.payload.amount / 100 : 0;
-          return sum + amount;
+          return sum + getPaymentAmount(p);
         }, 0);
 
         // Only add application fee to the first/current fee structure (FY students)

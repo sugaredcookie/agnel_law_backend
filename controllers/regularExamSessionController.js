@@ -331,7 +331,7 @@ const generateHallTicketHTML = (data) => {
           </div>
           <div class="header-center">
             <h3>Agnel Charities</h3>
-            <h1>Agnel School of Law</h1>
+            <h1>Bhagubai Changu Thakur College of Law</h1>
             <p>Agnel Technical Education Complex, Sector 9A, Vashi, Navi Mumbai 400 703</p>
           </div>
           <div class="header-right">

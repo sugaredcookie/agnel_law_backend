@@ -254,7 +254,7 @@ const ReceiptTemplate = (receiptData) => {
             <div class="header">
                 ${agnelLogoBase64 ? `<img src="${agnelLogoBase64}" alt="Institution Logo" class="logo">` : '<div style="width: 80px;"></div>'}
                 <div class="header-content">
-                    <div class="institution-name">${institutionDetails.name || "AGNEL SCHOOL OF LAW"}</div>
+                    <div class="institution-name">${institutionDetails.name || "Bhagubai Changu Thakur College of Law"}</div>
                     <div class="institution-subtitle">AGNEL CHARITIES</div>
                     <div class="institution-subtitle">Affiliated to University of Mumbai & Approved by Bar Council of India</div>
                     <div class="institution-subtitle" style="font-weight: 600;">ACCREDITTED 'B++' Grade by NAAC, ISO 9001:2015</div>

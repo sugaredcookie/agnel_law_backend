@@ -175,7 +175,7 @@ const finalReceiptMigration = async () => {
                 isFullPayment: payment.isFullPayment || false,
               },
               institutionDetails: {
-                name: "AGNEL SCHOOL OF LAW",
+                name: "Bhagubai Changu Thakur College of Law",
                 address: "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703",
                 phone: "02227771000",
                 email: "asl.office2023@gmail.com",
@@ -229,7 +229,7 @@ const finalReceiptMigration = async () => {
                 isFullPayment: payment.isFullPayment || false,
               },
               institutionDetails: {
-                name: "AGNEL SCHOOL OF LAW",
+                name: "Bhagubai Changu Thakur College of Law",
                 address: "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703",
                 phone: "02227771000",
                 email: "asl.office2023@gmail.com",
@@ -288,7 +288,7 @@ const finalReceiptMigration = async () => {
                 installmentNumber: payment.installmentNumber,
               },
               institutionDetails: {
-                name: "AGNEL SCHOOL OF LAW",
+                name: "Bhagubai Changu Thakur College of Law",
                 address: "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703",
                 phone: "02227771000",
                 email: "asl.office2023@gmail.com",
@@ -368,7 +368,7 @@ const finalReceiptMigration = async () => {
                 installmentNumber: payment.installmentNumber,
               },
               institutionDetails: {
-                name: "AGNEL SCHOOL OF LAW",
+                name: "Bhagubai Changu Thakur College of Law",
                 address: "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703",
                 phone: "02227771000",
                 email: "asl.office2023@gmail.com",
@@ -430,7 +430,7 @@ const finalReceiptMigration = async () => {
                 amountPaid: amountPaid,
               },
               institutionDetails: {
-                name: "AGNEL SCHOOL OF LAW",
+                name: "Bhagubai Changu Thakur College of Law",
                 address: "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703",
                 phone: "02227771000",
                 email: "asl.office2023@gmail.com",
@@ -472,7 +472,7 @@ const finalReceiptMigration = async () => {
                 amountPaid: amountPaid,
               },
               institutionDetails: {
-                name: "AGNEL SCHOOL OF LAW",
+                name: "Bhagubai Changu Thakur College of Law",
                 address: "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703",
                 phone: "02227771000",
                 email: "asl.office2023@gmail.com",

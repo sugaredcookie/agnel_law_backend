@@ -1088,7 +1088,7 @@ function buildResultWorkbook(opts, records = null, studentInfo = null) {
   // ── Row 1: Institution name ───────────────────────────
   ws.mergeCells(1, 1, 1, totalCols);
   const titleCell = ws.getCell("A1");
-  titleCell.value = "AGNEL SCHOOL OF LAW";
+  titleCell.value = "Bhagubai Changu Thakur College of Law";
   titleCell.font = { bold: true, size: 14, color: { argb: "FFFFFFFF" } };
   titleCell.alignment = { horizontal: "center", vertical: "middle" };
   titleCell.fill = titleFill;

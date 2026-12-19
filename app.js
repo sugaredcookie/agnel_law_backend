@@ -48,7 +48,6 @@ import resultConfigRouter from "./routes/resultConfigRoutes.js";
 import profileRequestRouter from "./routes/profileRequestRoutes.js";
 import electiveSessionRouter from "./routes/electiveSessionRoutes.js";
 import markChangeRequestRouter from "./routes/markChangeRequestRoutes.js";
-// [REMOVED] preloadAll + ResultConfig import -- no longer needed after Excel→DB migration
 
 dotenv.config();
 
@@ -58,58 +57,47 @@ const mongoDBuri =
 
 const app = express();
 
-app.use(express.json({ limit: "10mb" }));
+app.use(
+  express.json({
+    limit: "10mb",
+    verify: (req, res, buf) => {
+      // Store raw body ONLY for the webhook route to avoid memory overhead
+      // You can also store it for all routes if simpler
+      if (req.originalUrl === "/api/payments/cashfree/webhook") {
+        req.rawBody = buf.toString();
+      }
+    },
+  })
+);
+
+// URL-encoded parser (no raw body needed for webhooks)
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 const allowedOrigins = [
-  "https://lms.raphaedu.com",
-  "https://law.raphaedu.com",
   "http://localhost:3000",
   "http://localhost:3001",
-  'http://localhost:3002',
+  "http://localhost:3002",
   "http://localhost:5173",
   "http://localhost:8001",
+  "https://lms.raphaedu.com",
+  "https://law.raphaedu.com",
   "https://agnel-law-frontend.vercel.app",
-  "https://bct.raphaedu.com"
+  "https://bct.raphaedu.com",
 ];
 
 app.use(
   cors({
-    origin: function (origin, callback) {
-      // Allow requests with no origin (Postman, mobile apps, server-to-server)
-      if (!origin) return callback(null, true);
-
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      return callback(new Error("Not allowed by CORS"));
-    },
+    origin: allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Requested-With",
+    ],
   })
 );
 
-// Explicitly handle all preflight requests
-app.options("*", (req, res) => {
-  res.header("Access-Control-Allow-Origin", req.headers.origin);
-  res.header(
-    "Access-Control-Allow-Methods",
-    "GET,POST,PUT,PATCH,DELETE,OPTIONS"
-  );
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Requested-With"
-  );
-  res.header("Access-Control-Allow-Credentials", "true");
-  return res.sendStatus(204);
-});
-
-app.options("*", cors());
-
-app.use("/api/rubrics", rubricsRouter);
-app.use("/api/groupby-students", groupbyStudentsRouter);
 
 try {
   var db = mongoose.connect(mongoDBuri, {});
@@ -144,48 +132,30 @@ app.post("/api/sendmail", async (req, res) => {
   console.log("EMAIL SENT:", info.messageId);
 });
 
+app.use("/api/rubrics", rubricsRouter);
+app.use("/api/groupby-students", groupbyStudentsRouter);
+
 app.use("/api/form", authMiddleware, applicationRouter);
-
 app.use("/api/user", userRouter);
-
 app.use("/api/lead", facultyAuthMiddleware, leadCaptureRouter);
-
 app.use("/api/department", facultyAuthMiddleware, departmentRouter);
-
 app.use("/api/program", programRouter);
-
 app.use("/api/batch", batchRouter);
-
 app.use("/api/batch-groups", batchGroupRouter);
-
 app.use("/api/faculty", facultyRouter);
-
 app.use("/api/attendance", attendanceRouter);
-
 app.use("/api/students", studentRouter);
-
 app.use("/api/subject", subjectRouter);
-
 app.use("/api/examiner", examinerRoutes);
-
 app.use("/api/assignments", assignmentRouter);
-
 app.use("/api/grade", authMiddleware, gradeRouter);
-
 app.use("/api/reportCard", reportCardRouter);
-
 app.use("/api/feedback", feedbackRouter);
-
 app.use("/api/events", eventRouter);
-
 app.use("/api/payments", paymentRouter);
-
 app.use("/api/fees", feeRouter);
-
 app.use("/api/receipts", receiptRouter);
-
 app.use("/api/landing", landingPageRouter);
-
 app.use("/api/notes", noteRouter);
 app.use("/api/atkt", atktRouter);
 app.use("/api/atkt-admin", atktSessionRouter);
@@ -193,25 +163,22 @@ app.use("/api/regular-exams", regularExamRouter);
 app.use("/api/exam-results", examResultRouter);
 app.use("/api/reval", revalRouter);
 app.use("/api/reval-admin", revalSessionRouter);
-
 app.use("/api/leaves/", leaveRouter);
-
 app.use("/api/non-teaching-staff", nonTeachingStaffRouter);
-
 app.use("/api/results", multiResultRouter);
 app.use("/api/result-configs", resultConfigRouter);
-
 app.use("/api/profile-requests", profileRequestRouter);
-
 app.use("/api/elective-sessions", electiveSessionRouter);
-
 app.use("/api/mark-change-requests", markChangeRequestRouter);
 
-// Legacy QR code redirects — old printed QR codes point to /api/result-cards/pdf/:token
-app.get("/api/result-cards/pdf/:token", (req, res) => res.redirect(301, `/api/results/pdf/${req.params.token}`));
-app.get("/api/result-cards/verify/:token", (req, res) => res.redirect(301, `/api/results/verify/${req.params.token}`));
+// Legacy QR code redirects
+app.get("/api/result-cards/pdf/:token", (req, res) =>
+  res.redirect(301, `/api/results/pdf/${req.params.token}`)
+);
+app.get("/api/result-cards/verify/:token", (req, res) =>
+  res.redirect(301, `/api/results/verify/${req.params.token}`)
+);
 
-//server
 app.listen(PORT, () => {
   console.log(`Server is Running on ${PORT}`);
 });

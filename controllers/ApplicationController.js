@@ -737,7 +737,11 @@ export const downloadApplicationsAsExcel = async (req, res) => {
 
     const applicationData = await Promise.all(
       applications.map(async (app) => {
-        const payment = await paymentModel.findOne({ applicationId: app._id });
+        const payment = await paymentModel.findOne({
+          applicationId: app._id,
+          isReversed: { $ne: true },
+          paymentStatus: { $nin: ["PENDING", "FAILED", "CANCELLED"] },
+        });
         const studentName = [
           app.studentDetails.firstName,
           app.studentDetails.middleName,

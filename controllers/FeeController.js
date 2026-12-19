@@ -7,6 +7,14 @@ import applicationModel from "../models/applicationModel.js";
 import programModel from "../models/programModel.js";
 import InstallmentSettings from "../models/installmentSettingsModel.js";
 
+const PAID_PAYMENT_FILTER = {
+  isReversed: { $ne: true },
+  paymentStatus: { $nin: ["PENDING", "FAILED", "CANCELLED"] },
+};
+
+const getPaymentAmount = (payment) =>
+  payment.amount ?? (payment.payload?.amount ? payment.payload.amount / 100 : 0);
+
 export const createFeeStructure = async (req, res) => {
   try {
     const {
@@ -121,7 +129,7 @@ export const getStudentFee = async (req, res) => {
       studentId: student._id,
       academicYear,
       paymentType: "student_fee",
-      isReversed: { $ne: true },
+      ...PAID_PAYMENT_FILTER,
     });
 
     let feeStructure;
@@ -158,12 +166,11 @@ export const getStudentFee = async (req, res) => {
       studentId: student._id,
       feeStructureId: feeStructure._id,
       paymentType: "student_fee",
-      isReversed: { $ne: true },
+      ...PAID_PAYMENT_FILTER,
     });
 
     const totalPaid = payments.reduce((sum, payment) => {
-      const amount = payment.amount || (payment.payload?.amount ? payment.payload.amount / 100 : 0);
-      return sum + amount;
+      return sum + getPaymentAmount(payment);
     }, 0);
 
     const remainingAmount = feeStructure.totalAmount - totalPaid;
@@ -243,10 +250,11 @@ export const getAllStudentFees = async (req, res) => {
         studentId: student._id,
         feeStructureId: feeStructure._id,
         paymentType: "student_fee",
+        ...PAID_PAYMENT_FILTER,
       });
 
       const totalPaid = payments.reduce((sum, payment) => {
-        return sum + payment.payload.amount / 100;
+        return sum + getPaymentAmount(payment);
       }, 0);
 
       const remainingAmount = feeStructure.totalAmount - totalPaid;
@@ -531,12 +539,11 @@ export const getStudentApplicationFee = async (req, res) => {
     const payments = await paymentModel.find({
       applicationId: application._id,
       paymentType: "application",
-      isReversed: { $ne: true },
+      ...PAID_PAYMENT_FILTER,
     });
 
     const totalPaid = payments.reduce((sum, p) => {
-      const amount = p.amount || (p.payload?.amount ? p.payload.amount / 100 : 0);
-      return sum + amount;
+      return sum + getPaymentAmount(p);
     }, 0);
 
     const totalAmount = program.applicationFee + (program.developmentFee || 0);

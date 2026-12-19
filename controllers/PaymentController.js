@@ -1258,6 +1258,8 @@ export const getPaymentStatus = async (req, res) => {
         .find({
           applicationId: referenceId,
           paymentType: "application",
+          isReversed: { $ne: true },
+          paymentStatus: { $nin: ["PENDING", "FAILED", "CANCELLED"] },
         })
         .sort({ createdAt: -1 });
 
@@ -1302,6 +1304,7 @@ export const getPaymentStatus = async (req, res) => {
           feeStructureId: referenceId,
           paymentType: "student_fee",
           isReversed: { $ne: true },
+          paymentStatus: { $nin: ["PENDING", "FAILED", "CANCELLED"] },
         })
         .sort({ createdAt: -1 });
 
@@ -1373,6 +1376,7 @@ export const getStudentFeeStatus = async (
         academicYear: academicYear,
         paymentType: "student_fee",
         isReversed: { $ne: true },
+        paymentStatus: { $nin: ["PENDING", "FAILED", "CANCELLED"] },
       })
       .sort({ createdAt: -1 });
 

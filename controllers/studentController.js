@@ -323,11 +323,21 @@ export const getCourseDuration = (programName) => {
   return durationMap[normalizedProgram] || "00";
 };
 
-export const generateRollNumber = async (lastName, programName, batchName) => {
+
+export const generateRollNumber = async (
+  lastName,
+  programName,
+  batchName
+) => {
   const year = new Date().getFullYear().toString().slice(-2);
   const duration = getCourseDuration(programName);
   const rollNumberPrefix = `${year}${duration}`;
-  const batchPrefix = batchName.split("-")[0];
+
+  // Escape regex special characters in the batch prefix.
+  const batchPrefix = batchName.split("-")[0].replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&"
+  );
 
   const lastStudent = await Student.findOne({
     "academicDetails.rollNumber": {
@@ -343,19 +353,23 @@ export const generateRollNumber = async (lastName, programName, batchName) => {
     .limit(1);
 
   let sequence = 1;
-  if (lastStudent && lastStudent.academicDetails.rollNumber) {
+
+  if (lastStudent?.academicDetails?.rollNumber) {
     const lastRollNumber = lastStudent.academicDetails.rollNumber;
-    const lastSequence = parseInt(
-      lastRollNumber.slice(rollNumberPrefix.length),
-      10,
-    );
-    sequence = lastSequence + 1;
+    const suffix = lastRollNumber.slice(rollNumberPrefix.length);
+    const lastSequence = parseInt(suffix, 10);
+
+    if (!Number.isNaN(lastSequence)) {
+      sequence = lastSequence + 1;
+    }
   }
 
   const sequenceStr = sequence.toString().padStart(3, "0");
 
+  // Preserve the remaining return logic from your original function.
   return `${rollNumberPrefix}${sequenceStr}`;
 };
+
 
 const findImage = (directory, rollNumber) => {
   const extensions = [".jpg", ".jpeg", ".png", ".webp"];
@@ -741,21 +755,31 @@ export const updateStudentDetails = async (req, res) => {
 export const resetStudentPassword = async (req, res) => {
   try {
     const { id } = req.params;
-    const { email: manualEmail, type } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid student ID" });
+    }
+
+    const { email: manualEmail, type } = req.body || {};
     const student = await Student.findById(id);
 
     if (!student) {
       return res.status(404).json({ message: "Student not found" });
     }
 
-    let targetEmail = manualEmail;
+    let targetEmail = typeof manualEmail === "string" ? manualEmail.trim() : "";
 
     if (!targetEmail) {
-      const user = await User.findById(student.loginStudentId);
-      if (user && user.email) {
-        targetEmail = user.email;
-      } else if (student.studentDetails.emailAddress) {
-        targetEmail = student.studentDetails.emailAddress;
+      if (
+        student.loginStudentId &&
+        mongoose.Types.ObjectId.isValid(student.loginStudentId)
+      ) {
+        const user = await User.findById(student.loginStudentId);
+        if (user?.email) {
+          targetEmail = user.email.trim();
+        }
+      }
+      if (!targetEmail && student.studentDetails?.emailAddress) {
+        targetEmail = String(student.studentDetails.emailAddress).trim();
       }
     }
 
@@ -769,28 +793,28 @@ export const resetStudentPassword = async (req, res) => {
     const newPassword = generatePassword();
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     const updateData = { password: hashedPassword };
-    if (targetEmail && student.studentDetails.emailAddress !== targetEmail) {
+    if (student.studentDetails?.emailAddress !== targetEmail) {
       updateData["studentDetails.emailAddress"] = targetEmail;
     }
 
-    await Student.findByIdAndUpdate(id, { $set: updateData });
-
+    const firstName = student.studentDetails?.firstName || "Student";
     const emailHtml =
       type === "register"
         ? newUserStudentRegisterEmailWithLoginDetails(
-            student.studentDetails.firstName,
+            firstName,
             targetEmail,
             newPassword,
             formattedDate,
           )
         : newUserStudentPasswordEmailWithLoginDetails(
-            student.studentDetails.firstName,
+            firstName,
             targetEmail,
             newPassword,
+            formattedDate,
           );
 
     await transporter.sendMail({
-      from: `${process.env.SMTP_COMPANY} <${process.env.SMTP_EMAIL_USER}>`,
+      from: `${process.env.SMTP_COMPANY} <${process.env.SMTP_FROM_EMAIL || process.env.SMTP_EMAIL_USER}>`,
       to: targetEmail,
       subject:
         type === "register"
@@ -799,9 +823,12 @@ export const resetStudentPassword = async (req, res) => {
       html: emailHtml,
     });
 
+    await Student.findByIdAndUpdate(id, { $set: updateData });
+
     res.status(200).json({ message: "Password reset successfully" });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("Error in resetStudentPassword:", error);
+    res.status(500).json({ message: "Internal server error", error: error.message });
   }
 };
 
@@ -1644,18 +1671,31 @@ export const uploadMarks = async (req, res) => {
   }
 };
 
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const buildEmailRegex = (email) =>
+  new RegExp(`^${escapeRegex(email.trim())}$`, "i");
+
 export const loginStudent = async (req, res) => {
-  const { email, password } = req.body;
+  const rawEmail = req.body?.email;
+  const password = req.body?.password;
+  const email = typeof rawEmail === "string" ? rawEmail.trim() : "";
+
+  if (!email || typeof password !== "string" || !password) {
+    return res.status(400).json({ message: "Email and password are required" });
+  }
 
   try {
+    const emailRegex = buildEmailRegex(email);
     let student = await Student.findOne({
-      "studentDetails.emailAddress": email,
+      "studentDetails.emailAddress": emailRegex,
     });
     let isArchived = false;
 
     if (!student) {
       const archived = await ArchivedStudent.findOne({
-        "studentDetails.emailAddress": email,
+        "studentDetails.emailAddress": emailRegex,
         "permissions.canLogin": true,
       });
       if (archived) {
@@ -1664,7 +1704,7 @@ export const loginStudent = async (req, res) => {
       }
     }
 
-    if (!student) {
+    if (!student || !student.password) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
 
@@ -1973,34 +2013,43 @@ export const getMyNotes = async (req, res) => {
 };
 
 export const forgotStudentPassword = async (req, res) => {
-  const { email } = req.body;
-  const newPassword = generatePassword();
-  const hashedPassword = await bcrypt.hash(newPassword, 10);
+  const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+  if (!email) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+
   try {
+    const emailRegex = buildEmailRegex(email);
     let student = await studentModel.findOne({
-      "studentDetails.emailAddress": email,
+      "studentDetails.emailAddress": emailRegex,
     });
     if (!student) {
       student = await ArchivedStudent.findOne({
-        "studentDetails.emailAddress": email,
+        "studentDetails.emailAddress": emailRegex,
         "permissions.canResetPassword": true,
       });
     }
     if (!student) {
       return res.status(400).json({ message: "Student not found" });
     }
-    student.password = hashedPassword;
-    await student.save();
+
+    const newPassword = generatePassword();
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     await transporter.sendMail({
-      from: `${process.env.SMTP_COMPANY} <${process.env.SMTP_FROM_EMAIL}>`,
+      from: `${process.env.SMTP_COMPANY} <${process.env.SMTP_FROM_EMAIL || process.env.SMTP_EMAIL_USER}>`,
       to: email,
-      subject: "Password Reset - Agnel School of Law",
+      subject: "Password Reset - Bhagubai Changu Thakur College of Law",
       text: `Your new password is: ${newPassword}`,
       html: `<p>Your new password is: <b>${newPassword}</b></p>`,
     });
+
+    student.password = hashedPassword;
+    await student.save();
+
     res.json({ message: "New password sent to your email." });
   } catch (error) {
+    console.error("Error in forgotStudentPassword:", error);
     res
       .status(500)
       .json({ message: "Internal server error", error: error.message });
