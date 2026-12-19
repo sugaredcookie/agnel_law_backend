@@ -269,7 +269,7 @@ const UnifiedReceiptTemplate = (receiptData) => {
                 <div class="relative text-center w-full py-3 sm:py-2 md:pr-24 xl:pr-32">
                     <p class="header-text-sm font-semibold">Agnel Charities</p>
                     <p class="font-bold header-text-2xl text-[#ffcc28] leading-6">
-                        ${institutionDetails?.name || "AGNEL SCHOOL OF LAW"}
+                        ${institutionDetails?.name || "Bhagubai Changu Thakur College of Law"}
                     </p>
                     <p class="header-text-sm font-normal">
                         Affiliated to University of Mumbai & Approved by Bar Council of India

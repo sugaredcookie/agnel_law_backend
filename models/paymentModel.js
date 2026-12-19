@@ -8,8 +8,12 @@ const paymentSchema = new mongoose.Schema(
     },
     paymentId: {
       type: String,
-      required: true,
+      // Required for Razorpay and manual; optional for Cashfree
+      required: function () {
+        return this.paymentGateway === "razorpay" || this.isManualPayment === true;
+      },
       unique: true,
+      sparse: true,
     },
     orderId: {
       type: String,
@@ -17,10 +21,56 @@ const paymentSchema = new mongoose.Schema(
     },
     signature: {
       type: String,
+      // Only required for Razorpay
       required: function () {
-        return !this.isManualPayment;
+        return this.paymentGateway === "razorpay" && !this.isManualPayment;
       },
     },
+    paymentGateway: {
+      type: String,
+      enum: ["razorpay", "cashfree", "manual"],
+      default: "cashfree",
+      index: true,
+    },
+    // Cashfree-specific fields
+    cashfreeOrderId: {
+      type: String,
+      sparse: true,
+      index: true,
+    },
+    cashfreePaymentSessionId: {
+      type: String,
+    },
+    cashfreePaymentId: {
+      type: String,
+      sparse: true,
+      index: true,
+    },
+    // Payment status
+    paymentStatus: {
+      type: String,
+      enum: ["PENDING", "PAID", "FAILED", "CANCELLED"],
+      default: "PAID",
+      index: true,
+    },
+    // Course payment config reference
+    coursePaymentConfigId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CoursePaymentConfig",
+      sparse: true,
+    },
+    // Easy Split tracking
+    splitStatus: {
+      type: String,
+      enum: ["NOT_REQUIRED", "PENDING", "SUCCESS", "FAILED"],
+      default: "NOT_REQUIRED",
+    },
+    cashfreeSplitId: { type: String, sparse: true },
+    cashfreeVendorId: { type: String, sparse: true },
+    splitError: { type: String },
+    splitAttempts: { type: Number, default: 0 },
+    splitLastAttemptAt: { type: Date },
+    // Manual payment
     isManualPayment: {
       type: Boolean,
       default: false,
@@ -39,6 +89,7 @@ const paymentSchema = new mongoose.Schema(
       },
       recordedAt: Date,
     },
+    // Reversal
     isReversed: {
       type: Boolean,
       default: false,
@@ -51,12 +102,12 @@ const paymentSchema = new mongoose.Schema(
       reversedAt: Date,
       reason: String,
     },
+    // Business references
     applicationId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "application",
       index: true,
     },
-
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Student",
@@ -92,22 +143,14 @@ const paymentSchema = new mongoose.Schema(
       ref: "User",
       index: true,
     },
-    installmentNumber: {
-      type: Number,
-    },
+    installmentNumber: Number,
     isFullPayment: {
       type: Boolean,
       default: false,
     },
-    amount: {
-      type: Number,
-    },
-    dueDate: {
-      type: Date,
-    },
-    lastReminderSent: {
-      type: Date,
-    },
+    amount: Number,
+    dueDate: Date,
+    lastReminderSent: Date,
     remindersSent: {
       type: Number,
       default: 0,
@@ -120,6 +163,9 @@ paymentSchema.index({ studentId: 1, feeStructureId: 1, paymentType: 1 });
 paymentSchema.index({ paymentType: 1, isReversed: 1 });
 paymentSchema.index({ createdAt: -1 });
 paymentSchema.index({ isManualPayment: 1 });
+paymentSchema.index({ cashfreeOrderId: 1, paymentGateway: 1 });
+paymentSchema.index({ paymentGateway: 1, paymentStatus: 1 });
+paymentSchema.index({ splitStatus: 1, paymentStatus: 1 });
 
 const paymentModel = mongoose.model("payment", paymentSchema);
 

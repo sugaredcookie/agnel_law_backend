@@ -36,7 +36,7 @@ export const forgotNonTeachingStaffPassword = async (req, res) => {
     await transporter.sendMail({
       from: `${process.env.SMTP_COMPANY} <${process.env.SMTP_FROM_EMAIL}>`,
       to: email,
-      subject: "Password Reset - Non-Teaching Staff - Agnel School of Law",
+      subject: "Password Reset - Non-Teaching Staff - Bhagubai Changu Thakur College of Law",
       text: `Your new password is: ${newPassword}`,
       html: `<p>Your new password is: <b>${newPassword}</b></p>`,
     });

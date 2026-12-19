@@ -194,7 +194,7 @@ const Reciept = ({ receiptData }) => {
           <div className="relative text-center w-full py-6 sm:py-2 md:pr-36 xl:pr-48">
             <p className="text-sm font-semibold">Agnel Charities</p>
             <p className="font-bold text-2xl text-[#ffcc28] leading-8">
-              {institutionDetails?.name || "AGNEL SCHOOL OF LAW"}
+              {institutionDetails?.name || "Bhagubai Changu Thakur College of Law"}
             </p>
             <p className="text-sm font-normal">
               Affiliated to University of Mumbai & Approved by Bar Council of

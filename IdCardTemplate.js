@@ -56,7 +56,7 @@ const IdCardTemplate = (student) => `
                 </div>
                 <div class="text-center flex-grow px-1">
                     <p class="text-[8px] font-semibold">AGNEL CHARITIES</p>
-                    <h1 class="text-sm font-bold text-gray-900 leading-tight">AGNEL SCHOOL OF LAW</h1>
+                    <h1 class="text-sm font-bold text-gray-900 leading-tight">Bhagubai Changu Thakur College of Law</h1>
                     <div class="text-[6.5px] text-black leading-tight mt-0.5">
                         <p>AGNEL TECHNICAL EDUCATION COMPLEX, SECTOR 9A, VASHI, NAVI MUMBAI, MAHARASHTRA 400703</p>
                         <p>www.agnelschooloflaw.com | +91 2227771000 | asl@agnelschooloflaw.com</p>
@@ -119,12 +119,12 @@ const IdCardTemplate = (student) => `
                 <p class="leading-tight"><span class="font-semibold text-red-600">Address:</span> <span class="font-semibold">${student.studentDetails.address || ""}</span></p>
                 <p class="mt-4 text-[11px]">
                     <span class="font-semibold">If Found Please Return To:</span><br>
-                    Agnel School of Law,<br>
+                    Bhagubai Changu Thakur College of Law,<br>
                     Sector-9A, Vashi, Navi Mumbai, Maharashtra, India, PIN - 400703
                 </p>
             </div>
             <div class="absolute bottom-0 left-0 right-0 bg-yellow-400 p-1 text-center text-black text-[7px] font-semibold">
-                This card is the property of Agnel School of Law and must be surrendered upon request
+                This card is the property of Bhagubai Changu Thakur College of Law and must be surrendered upon request
             </div>
         </div>
     </div>

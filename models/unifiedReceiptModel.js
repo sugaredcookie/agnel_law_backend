@@ -103,7 +103,7 @@ const unifiedReceiptSchema = new mongoose.Schema(
     institutionDetails: {
       name: {
         type: String,
-        default: "Agnel School of Law",
+        default: "Bhagubai Changu Thakur College of Law",
       },
       address: String,
       phone: String,

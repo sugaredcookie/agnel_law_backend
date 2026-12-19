@@ -191,7 +191,7 @@ const LegacyReceiptTemplate = (receiptData) => {
 <body>
     <div class="receipt-container">
         <div class="header">
-            <h1 class="institution-name">${institutionDetails.name || "AGNEL SCHOOL OF LAW"}</h1>
+            <h1 class="institution-name">${institutionDetails.name || "Bhagubai Changu Thakur College of Law"}</h1>
             <p class="institution-info">${institutionDetails.address || "Sector 9A, Vashi, Navi Mumbai, Maharashtra 400703"}</p>
             <p class="institution-info">Phone: ${institutionDetails.phone || "02227771000"} | Email: ${institutionDetails.email || "asl@agnelschooloflaw.com"}</p>
             <div class="receipt-title">
